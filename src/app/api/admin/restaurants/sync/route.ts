@@ -222,7 +222,10 @@ export async function POST(request: NextRequest) {
           ...data,
           name,
           restaurantId: restaurantId!,
-          slug: newSlug,
+          // lookupSlug respects an explicit `slug` column when the sheet
+          // provides one (e.g. to disambiguate two branches sharing a
+          // name), falling back to the auto-derived slug otherwise.
+          slug: lookupSlug,
         },
       });
       created.push(name);

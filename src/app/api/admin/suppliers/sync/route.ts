@@ -188,7 +188,10 @@ export async function POST(request: NextRequest) {
           ...data,
           name,
           city: city!,
-          slug: newSlug,
+          // lookupSlug respects an explicit `slug` override on a brand-new
+          // row (e.g. to disambiguate two suppliers sharing a name),
+          // falling back to the auto-derived slug otherwise.
+          slug: lookupSlug,
           categories: { create: (categorySlugs ?? []).map((catSlug) => ({ category: { connect: { slug: catSlug } } })) },
         },
       });
