@@ -39,6 +39,10 @@ row is matched by this slug instead of the new name's slugified form, and
 the stored slug itself never changes on an update. Omit it for everything
 else; a brand-new supplier always gets its slug auto-derived from `name`.
 
+Also API-only: `leadsAccessToken`. See "Restaurant leads directory" below —
+set this (e.g. a value from `openssl rand -hex 16`) when a supplier becomes
+Featured, to grant it access to `leads.restaurant-cambodia.com`.
+
 ## Supplier status
 
 Suppliers are never deleted from the database by this endpoint — closing or
@@ -298,3 +302,102 @@ case.
 
 Same auth (`ADMIN_SYNC_TOKEN`) and per-row error handling as the supplier
 sync endpoint above.
+
+# Restaurant leads directory (leads.restaurant-cambodia.com)
+
+A gated, B2B directory of restaurants/hotels/cafés operating in Cambodia —
+built for **suppliers** to find potential customers, not for diners choosing
+where to eat. It lives on its own subdomain, separate from the main
+supplier-facing site, and only opens with a per-supplier access link. This
+is the "actual restaurants database" the testimonial sync section above
+mentions as a later phase.
+
+The current sheet: **Restaurant Cambodia — Master Restaurant Database**
+(`https://docs.google.com/spreadsheets/d/1wSzsrAHyVmsQ8-7xafbaKDwv83Zyp9poo7V-bikayvc/edit`),
+with its own "Field guide" and "Taxonomies" tabs documenting each column and
+its accepted values.
+
+**The sheet's "Private contacts" tab is never synced or exposed anywhere —
+it's your own internal verification notes, not directory data.** Only the
+"Restaurants" tab is synced, and only its `public` fields (phone/email are
+explicitly meant to be public business contacts per that tab's field guide,
+already distinct from the private-contacts tab).
+
+## Access: who can see it
+
+Only Featured suppliers — gated by `Supplier.leadsAccessToken` (see
+"Not a sheet column, API-only" above), checked together with `featured` at
+read time. There's no login screen: a supplier's whole credential is a link
+like `https://leads.restaurant-cambodia.com/?token=<their token>`, which you
+hand them directly when they become Featured. Because the check re-reads
+`featured` on every request (not just at the time you set the token),
+un-featuring a supplier revokes their access immediately — no separate
+token rotation step needed. To grant access, generate a token yourself
+(`openssl rand -hex 16`) and set it via the normal supplier sync endpoint:
+
+```
+curl -X POST https://<your-deployment>/api/admin/suppliers/sync \
+  -H "Authorization: Bearer $ADMIN_SYNC_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"suppliers":[{"slug":"some-supplier","name":"Some Supplier","featured":true,"leadsAccessToken":"<generated token>"}]}'
+```
+
+## Only published restaurants are ever shown
+
+`publication_status` must be `Published` for a restaurant to appear on the
+leads directory — `Draft` and `Archived` rows stay invisible even with a
+valid access token, same idea as a supplier's public-visibility rules.
+
+## The sync endpoint
+
+```
+POST https://<your-deployment>/api/admin/restaurants/sync
+Authorization: Bearer <ADMIN_SYNC_TOKEN>
+Content-Type: application/json
+
+{
+  "restaurants": [
+    {
+      "restaurantId": "REST-0001",
+      "name": "306 Wagyu Steakhouse",
+      "businessStatus": "Active",
+      "verificationStatus": "Verified",
+      "publicationStatus": "Published",
+      "cuisine": "Western|Steakhouse",
+      "restaurantType": "Fine dining",
+      "city": "Phnom Penh",
+      "neighborhood": "BKK1",
+      "phone": "+855 12 345 678",
+      "email": "info@306wagyu.example",
+      "priceRange": "$$$",
+      "seatingCapacity": 60
+    }
+  ]
+}
+```
+
+Field names are the sheet's own column names in camelCase. Fields that take
+multiple values in the sheet (`cuisine`, `restaurant_type`, `services`,
+`amenities`, `dietary_options`, `payment_methods`, `gallery_urls`) accept a
+`|`-separated string, matching the sheet's own convention, or a JSON array.
+`restaurantId` is required for a brand-new restaurant (it's the sheet's own
+stable "REST-0001" style ID) but can be omitted on an update. As with
+supplier sync, pass `slug` to match an existing restaurant by its stable
+slug instead of the new name's slugified form — useful for a rename that
+shouldn't change the live URL (not that this directory has public detail
+pages yet; it's reserved for when it does). Any field explicitly included
+(even blank) overwrites the existing value; an omitted field is left alone.
+
+Same auth (`ADMIN_SYNC_TOKEN`) and per-row error handling as the supplier
+sync endpoint. `listing_tier` and `claim_status` are stored as-sent but
+nothing in the app reads them yet — they're carried over from the sheet for
+a later phase (restaurant self-claim, paid tiers), not acted on today.
+
+## One-time setup: the subdomain itself
+
+`leads.restaurant-cambodia.com` needs to be attached as a domain in Vercel
+pointing at this same project (same as how `supplier.restaurant-cambodia.com`
+is set up) — a CNAME record, not a new deployment. Ask your host/registrar
+contact to add it if it isn't already there; the app-side routing
+(`src/proxy.ts`) is already in place and just needs the DNS/Vercel domain to
+exist.

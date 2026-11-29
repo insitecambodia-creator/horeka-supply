@@ -29,6 +29,11 @@ type SupplierRow = {
   status?: string;
   closureReason?: string;
   internalNotes?: string;
+  // Grants access to the leads.restaurant-cambodia.com restaurant directory
+  // (checked alongside `featured` at read time — see Supplier.leadsAccessToken
+  // in schema.prisma). Set by hand, e.g. `openssl rand -hex 16`, when a
+  // supplier becomes Featured.
+  leadsAccessToken?: string;
 };
 
 const TRUTHY = new Set(["true", "yes", "y", "1"]);
@@ -158,6 +163,7 @@ export async function POST(request: NextRequest) {
       statusChangedAt,
       closureReason: row.closureReason !== undefined ? row.closureReason.trim() || null : undefined,
       internalNotes: row.internalNotes !== undefined ? row.internalNotes.trim() || null : undefined,
+      leadsAccessToken: row.leadsAccessToken !== undefined ? row.leadsAccessToken.trim() || null : undefined,
     };
 
     // update() and create() on purpose, not upsert(): Prisma validates BOTH

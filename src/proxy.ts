@@ -25,6 +25,19 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(new URL("/join", request.url));
   }
 
+  // leads.restaurant-cambodia.com is the gated restaurant directory for
+  // Featured suppliers (see Supplier.leadsAccessToken) — a separate
+  // audience from the main B2B supplier directory, so it gets its own host
+  // instead of a path under the main site. Access is checked inside
+  // /leads itself via a ?token= query param, not here.
+  const isLeadsSubdomain = hostname.startsWith("leads.");
+  if (isLeadsSubdomain) {
+    const targetPath = request.nextUrl.pathname === "/" ? "/leads" : `/leads${request.nextUrl.pathname}`;
+    const target = new URL(targetPath, request.url);
+    target.search = request.nextUrl.search;
+    return NextResponse.rewrite(target);
+  }
+
   return NextResponse.next();
 }
 

@@ -59,6 +59,14 @@ model Supplier {
   closureReason   String?
   // Private — never rendered on any public page.
   internalNotes   String?
+  // Grants this supplier access to the leads.restaurant-cambodia.com
+  // restaurant directory (see Restaurant model below) when the request's
+  // ?token= matches this value AND featured is true — set by hand when a
+  // supplier becomes Featured, via the suppliers sync endpoint. Checking
+  // `featured` at read time (not just at grant time) means un-featuring a
+  // supplier revokes access immediately, with no separate token rotation
+  // needed.
+  leadsAccessToken String? @unique
   categories  SupplierCategory[]
   products    SupplierProduct[]
   testimonials Testimonial[]
@@ -158,6 +166,81 @@ model SupplierSubmission {
   createdAt       DateTime @default(now())
 
   @@index([status])
+}
+
+// A restaurant/hotel/café operating in Cambodia — not a supplier. This
+// exists to give suppliers (gated behind the leads directory, see
+// Supplier.leadsAccessToken) a browsable list of potential customers:
+// who's operating, what they cook, roughly how big/upmarket they are, and
+// how to reach them. It is explicitly NOT a diner-facing "where should I
+// eat" directory, so fields like opening_hours/menu_url/booking_url are
+// kept for completeness with the source sheet but aren't the point.
+// Mirrors the "Restaurants" tab of the Master Restaurant Database sheet
+// field-for-field — see docs/supplier-sync.md for the sync contract. The
+// sheet's separate "Private contacts" tab (internal verification contacts)
+// is deliberately never synced here or exposed anywhere in the app.
+model Restaurant {
+  id          String   @id @default(cuid())
+  // The sheet's own "REST-0001" style ID, kept so re-syncing the same sheet
+  // row always matches this record even if the name changes.
+  restaurantId String  @unique
+  slug        String   @unique
+  name        String
+  // "unknown" | "active" | "temporarily_closed" | "permanently_closed"
+  businessStatus String @default("unknown")
+  // "pending" | "verified" | "needs_review"
+  verificationStatus String @default("pending")
+  // "draft" | "published" | "archived" — only "published" rows are ever
+  // shown on the leads directory, same idea as PUBLIC_SUPPLIER_WHERE.
+  publicationStatus String @default("draft")
+  cuisine         String[]
+  restaurantType  String[]
+  province        String?
+  city            String?
+  neighborhood    String?
+  address         String?
+  latitude        Float?
+  longitude       Float?
+  phone           String?
+  email           String?
+  website         String?
+  facebook        String?
+  instagram       String?
+  telegram        String?
+  whatsapp        String?
+  googlePlaceId   String?
+  googleMapsUrl   String?
+  tripadvisorUrl  String?
+  description     String?
+  openingHours    String?
+  // "$" | "$$" | "$$$" | "$$$$"
+  priceRange      String?
+  averageSpendUsd Float?
+  menuUrl         String?
+  bookingUrl      String?
+  services        String[]
+  amenities       String[]
+  dietaryOptions  String[]
+  paymentMethods  String[]
+  seatingCapacity Int?
+  logoUrl         String?
+  coverImageUrl   String?
+  galleryUrls     String[]
+  imageRights     String?
+  // "basic" | "enhanced" | "premium" — carried over from the sheet for
+  // later use; no tier-based behavior is built yet.
+  listingTier     String   @default("basic")
+  // "unclaimed" | "pending" | "claimed" — carried over from the sheet for
+  // later use; no claim flow is built yet.
+  claimStatus     String   @default("unclaimed")
+  featured        Boolean  @default(false)
+  sourceUrl       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  lastVerifiedAt  DateTime?
+
+  @@index([publicationStatus])
+  @@index([city])
 }
 
 model SupplierCategory {
