@@ -36,7 +36,11 @@ function RestrictedNotice() {
 export default async function LeadsPage({ searchParams }: Props) {
   const { token, city, cuisine } = await searchParams;
 
-  const supplier = token ? await getSupplierByLeadsToken(token) : null;
+  // The site owner previews with the same ADMIN_SYNC_TOKEN used for every
+  // other admin endpoint, rather than needing a separate credential or a
+  // fake Supplier row just to self-grant access.
+  const isOwner = Boolean(token) && token === process.env.ADMIN_SYNC_TOKEN;
+  const supplier = isOwner ? { name: "Site owner (preview)" } : token ? await getSupplierByLeadsToken(token) : null;
   if (!supplier) return <RestrictedNotice />;
 
   const [restaurants, filterOptions] = await Promise.all([
