@@ -384,9 +384,18 @@ multiple values in the sheet (`cuisine`, `restaurant_type`, `services`,
 stable "REST-0001" style ID) but can be omitted on an update. As with
 supplier sync, pass `slug` to match an existing restaurant by its stable
 slug instead of the new name's slugified form — useful for a rename that
-shouldn't change the live URL (not that this directory has public detail
-pages yet; it's reserved for when it does). Any field explicitly included
-(even blank) overwrites the existing value; an omitted field is left alone.
+shouldn't change the live URL, and it's also the URL each restaurant's own
+detail page lives at: `leads.restaurant-cambodia.com/restaurants/<slug>`.
+Any field explicitly included (even blank) overwrites the existing value;
+an omitted field is left alone.
+
+One more column worth adding to the Restaurants tab: **`contact_name`**
+(maps to `contactName`). This is deliberately separate from the sheet's
+"Private contacts" tab — that tab is internal-only and its own field guide
+flags its entries as unverified ("Verify email before public use"), so it's
+never synced here. `contact_name` on the Restaurants tab is a name *you*
+choose to put in front of suppliers on the gated leads directory (e.g. a
+manager or owner you're comfortable naming) — leave it blank until you are.
 
 Same auth (`ADMIN_SYNC_TOKEN`) and per-row error handling as the supplier
 sync endpoint. `listing_tier` and `claim_status` are stored as-sent but

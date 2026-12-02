@@ -7,6 +7,16 @@ export async function getSupplierByLeadsToken(token: string) {
   });
 }
 
+// Shared by every /leads page: resolves a ?token= to either the site
+// owner (via ADMIN_SYNC_TOKEN — see docs/supplier-sync.md) or a Featured
+// supplier, or null if neither matches. Centralized so the owner-bypass
+// check isn't duplicated per page.
+export async function resolveLeadsAccess(token?: string): Promise<{ name: string } | null> {
+  if (!token) return null;
+  if (token === process.env.ADMIN_SYNC_TOKEN) return { name: "Site owner (preview)" };
+  return getSupplierByLeadsToken(token);
+}
+
 export async function getPublishedRestaurants(filters: { city?: string; cuisine?: string }) {
   return prisma.restaurant.findMany({
     where: {
@@ -15,6 +25,15 @@ export async function getPublishedRestaurants(filters: { city?: string; cuisine?
       ...(filters.cuisine ? { cuisine: { has: filters.cuisine } } : {}),
     },
     orderBy: [{ city: "asc" }, { name: "asc" }],
+  });
+}
+
+// Deliberately not filtered by status beyond "published" — see
+// PUBLISHED_RESTAURANT_WHERE. A draft/archived restaurant's detail page
+// simply doesn't exist (notFound()), same as an unknown slug.
+export async function getPublishedRestaurantBySlug(slug: string) {
+  return prisma.restaurant.findFirst({
+    where: { slug, ...PUBLISHED_RESTAURANT_WHERE },
   });
 }
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getPublishedRestaurants, getRestaurantFilterOptions, getSupplierByLeadsToken } from "@/lib/restaurants";
+import Link from "next/link";
+import { getPublishedRestaurants, getRestaurantFilterOptions, resolveLeadsAccess } from "@/lib/restaurants";
 
 export const dynamic = "force-dynamic";
 
@@ -36,11 +37,7 @@ function RestrictedNotice() {
 export default async function LeadsPage({ searchParams }: Props) {
   const { token, city, cuisine } = await searchParams;
 
-  // The site owner previews with the same ADMIN_SYNC_TOKEN used for every
-  // other admin endpoint, rather than needing a separate credential or a
-  // fake Supplier row just to self-grant access.
-  const isOwner = Boolean(token) && token === process.env.ADMIN_SYNC_TOKEN;
-  const supplier = isOwner ? { name: "Site owner (preview)" } : token ? await getSupplierByLeadsToken(token) : null;
+  const supplier = await resolveLeadsAccess(token);
   if (!supplier) return <RestrictedNotice />;
 
   const [restaurants, filterOptions] = await Promise.all([
@@ -146,16 +143,16 @@ export default async function LeadsPage({ searchParams }: Props) {
             {restaurants.map((r) => (
               <tr key={r.id}>
                 <td className="border-b border-line py-3 pr-2 align-top">
-                  <span className="font-medium text-ink">{r.name}</span>
+                  <Link
+                    href={`/restaurants/${r.slug}?token=${encodeURIComponent(token!)}`}
+                    className="font-medium text-ink hover:text-stamp hover:underline"
+                  >
+                    {r.name}
+                  </Link>
                   {r.businessStatus !== "active" && r.businessStatus !== "unknown" && (
                     <span className="ml-2 inline-block rounded-full border border-stamp px-1.5 py-px font-mono text-[9px] uppercase tracking-wide text-stamp">
                       {r.businessStatus.replace(/_/g, " ")}
                     </span>
-                  )}
-                  {r.website && (
-                    <a href={r.website} className="mt-0.5 block text-xs text-stamp hover:underline">
-                      Website
-                    </a>
                   )}
                 </td>
                 <td className="border-b border-line py-3 px-2 align-top text-xs text-ink-soft">

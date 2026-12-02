@@ -40,6 +40,7 @@ type RestaurantRow = {
   googleMapsUrl?: string;
   tripadvisorUrl?: string;
   description?: string;
+  contactName?: string;
   openingHours?: string;
   priceRange?: string;
   averageSpendUsd?: string | number;
@@ -192,6 +193,7 @@ export async function POST(request: NextRequest) {
       googleMapsUrl: row.googleMapsUrl !== undefined ? row.googleMapsUrl.trim() || null : undefined,
       tripadvisorUrl: row.tripadvisorUrl !== undefined ? row.tripadvisorUrl.trim() || null : undefined,
       description: row.description !== undefined ? row.description.trim() || null : undefined,
+      contactName: row.contactName !== undefined ? row.contactName.trim() || null : undefined,
       openingHours: row.openingHours !== undefined ? row.openingHours.trim() || null : undefined,
       priceRange: row.priceRange !== undefined ? row.priceRange.trim() || null : undefined,
       ...(averageSpendUsd !== undefined ? { averageSpendUsd } : {}),

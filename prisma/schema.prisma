@@ -212,6 +212,12 @@ model Restaurant {
   googleMapsUrl   String?
   tripadvisorUrl  String?
   description     String?
+  // Deliberately distinct from the sheet's separate "Private contacts" tab
+  // (never synced — see docs/supplier-sync.md). That tab holds unverified
+  // staff/owner contacts for your own outreach; this field is a name you
+  // choose to put in front of suppliers on the gated leads directory, so
+  // only fill it in once you're comfortable with that.
+  contactName     String?
   openingHours    String?
   // "$" | "$$" | "$$$" | "$$$$"
   priceRange      String?
