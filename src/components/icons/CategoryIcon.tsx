@@ -33,6 +33,7 @@ import {
   Armchair,
   Signpost,
   UtensilsCrossed,
+  Camera,
   type LucideIcon,
 } from "lucide-react";
 
@@ -68,6 +69,7 @@ const ICONS: Record<string, LucideIcon> = {
   "payment-services": CreditCard,
   "pos-software": Monitor,
   marketing: Megaphone,
+  photography: Camera,
   insurance: Umbrella,
   "kitchen-equipment": ChefHat,
   "pos-hardware": Printer,
